@@ -1,79 +1,56 @@
-# hivemind-esp32-client
+# HiveMind client for ESP32
+<!-- agent-hint
+covers: entry page of the documentation, page list, protocol features compared with the Python client
+source: components/hivemind/src/hivemind.c, components/hivemind/src/hivemind_protocol.c, components/hivemind/src/hivemind_noise.c
+generated: no
+verify: for f in $(ls docs/*.md | grep -v index); do grep -q "($(basename $f))" docs/index.md || exit 1; done && grep -q '25519_ChaChaPoly_SHA256' components/hivemind/src/hivemind_noise.c components/hivemind/include/hivemind_noise.h
+see: getting-started.md
+-->
 
-ESP-IDF component implementing a HiveMind WebSocket satellite client for ESP32. Handles password-based handshake, AEAD encryption, bus messaging, and binary audio transport.
+Connect an ESP32 to a HiveMind server, with the encryption done on the chip.
 
-## Architecture
-
+```mermaid
+flowchart LR
+    M[Microphone, button, sensor] --> A[Your firmware]
+    A <--> C[hivemind component]
+    C <-->|"WebSocket, Noise encryption"| H[hivemind-core]
+    H <--> O[OpenVoiceOS]
 ```
-WebSocket events -> Protocol FSM -> Crypto layer -> Application callbacks
+
+```c
+hm_client_init(&client, &config);
+hm_client_set_bus_cb(client, on_message);
+hm_client_connect(client);
 ```
 
-1. `esp_websocket_client` delivers frames to the internal WS event handler (`hivemind.c`)
-2. During handshake, frames route through `hm_protocol_handle_message` (`hivemind_protocol.c:75`)
-3. In READY state, messages encrypt/decrypt via `hm_crypto_encrypt_json_hex` / `hm_crypto_decrypt_json_hex` (`hivemind_crypto.c`)
-4. Binary frames encode/decode via `hm_binary_encode` / `hm_binary_decode` (`hivemind_binary.c`)
+[Getting started](getting-started.md) has the full program.
 
-## Dependencies
+## Pages
 
-- **mbedTLS** (ESP-IDF built-in, HW-accelerated AES on ESP32)
-- **cJSON**: the bundled `json` component (ESP-IDF built-in)
-- **espressif/esp_websocket_client**: managed component, declared in
-  `components/hivemind/idf_component.yml` and fetched by the IDF component manager
-  (no longer bundled in ESP-IDF 5.x)
+| Page | Content |
+| :--- | :--- |
+| [Getting started](getting-started.md) | Make the access key and the device keys, connect |
+| [Configuration](configuration.md) | Each field of `hm_config_t` and the build options |
+| [API](api.md) | Functions, callbacks, states and protocol support |
+| [Examples](examples.md) | The text example and the microphone example |
+| [Voice PE](voice-pe.md) | The example for the Home Assistant Voice Preview Edition |
+| [Troubleshooting](troubleshooting.md) | Log messages, causes and known defects |
+| [Testing](integration-testing.md) | Tests on a computer and the firmware build |
 
-## Public API
+## Protocol support
 
-### Client lifecycle: `include/hivemind.h`
+The [Python client](https://github.com/JarbasHiveMind/hivemind-websocket-client) has the full
+protocol. This component is behind it:
 
-| Function | Line | Description |
-|----------|------|-------------|
-| `hm_client_init` | 57 | Allocate and configure client |
-| `hm_client_free` | 62 | Free client and resources |
-| `hm_client_connect` | 87 | Start non-blocking WebSocket connection |
-| `hm_client_disconnect` | 92 | Disconnect from hub |
-| `hm_client_get_state` | 132 | Query current FSM state |
-| `hm_client_set_bus_cb` | 67 | Register bus message callback |
-| `hm_client_set_binary_cb` | 72 | Register binary data callback |
-| `hm_client_set_state_cb` | 77 | Register state change callback |
-| `hm_send_utterance` | 103 | Send text utterance (convenience) |
-| `hm_send_bus_message` | 114 | Send generic bus message |
-| `hm_send_binary` | 126 | Send binary data (audio, etc.) |
-
-### Crypto: `include/hivemind_crypto.h`
-
-| Function | Line | Description |
-|----------|------|-------------|
-| `hm_crypto_generate_hsub` | 50 | Generate 48-char hsub token |
-| `hm_crypto_extract_iv` | 60 | Extract 8-byte IV from peer hsub |
-| `hm_crypto_derive_key` | 73 | PBKDF2-HMAC-SHA256 key derivation (100k iterations) |
-| `hm_crypto_encrypt_json_hex` | 90 | Encrypt to JSON-hex envelope |
-| `hm_crypto_decrypt_json_hex` | 104 | Decrypt JSON-hex envelope |
-| `hm_crypto_encrypt_binary` | 120 | Encrypt to binary frame (nonce+ct+tag) |
-| `hm_crypto_decrypt_binary` | 135 | Decrypt binary frame |
-
-### Protocol FSM: `include/hivemind_protocol.h`
-
-| Function | Line | Description |
-|----------|------|-------------|
-| `hm_protocol_init` | 62 | Initialize protocol context |
-| `hm_protocol_handle_message` | 75 | Process handshake message, advance FSM |
-| `hm_protocol_encrypt_message` | 116 | Encrypt+envelope for sending |
-| `hm_protocol_decrypt_message` | 130 | Decrypt+parse received message |
-
-### Binary codec: `include/hivemind_binary.h`
-
-| Function | Line | Description |
-|----------|------|-------------|
-| `hm_binary_encode` | 77 | Encode V1 bitstring frame |
-| `hm_binary_decode` | 93 | Decode V1 bitstring frame |
-
-## Handshake FSM states: `hivemind_protocol.h:20`
-
-`DISCONNECTED` -> `CONNECTING` -> `HELLO_RECEIVED` -> `HANDSHAKE_SENT` -> `KEY_DERIVED` -> `READY`
-
-## Key types
-
-- `hm_cipher_t` (`hivemind_crypto.h:19`): `HM_CIPHER_AES_GCM`, `HM_CIPHER_CHACHA20_POLY1305`
-- `hm_msg_type_t` (`hivemind_binary.h:22`): 14 message types (0-13)
-- `hm_bin_type_t` (`hivemind_binary.h:40`): 7 binary payload types (0-6)
-- `hm_state_t` (`hivemind_protocol.h:20`): 6 FSM states
+| Feature | This component | Python client |
+| :--- | :--- | :--- |
+| Protocol version | 3. Version 1 only with `legacy_hub` | 3. Version 1 only on request |
+| Handshake | Noise `XXpsk2`, or `KKpsk0` when the server key is known | The same |
+| Key from the password | No. You make it on a computer | Yes, with argon2id |
+| Encryption | ChaCha20-Poly1305 with SHA-256 | Also AES-256-GCM and BLAKE2s |
+| Bus messages | Received. hivemind-core drops the sent ones ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)) | Yes |
+| Binary messages | Sent without metadata. Received without metadata | Yes, with metadata |
+| Compressed messages | No | Yes |
+| Messages larger than 8 KB | No. A received one ends the session ([issue 21](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/21)) | Yes |
+| `wss://` | No | Yes |
+| Escalate, propagate, query | Received only | Yes |
