@@ -17,9 +17,9 @@ The server names the reason for most refusals.
 | `cannot complete the Noise handshake and legacy_hub is disabled` | The device has no PSK, or the server does not offer version 3 with ChaCha20-Poly1305 | Set `noise_psk_hex` |
 | `Invalid noise_psk_hex (need 64 hex chars)` | The PSK has the wrong length or format | Copy the 64 characters that `derive-psk` prints |
 | `Noise handshake authentication FAILED` | The PSK is wrong | Make it again with the password and the public key of this server |
-| `Cannot send: not in READY state` or `Cannot send binary: not in READY state` | The connection is not ready | Wait for state 6 |
+| `Cannot send: not in READY state` or `Cannot send binary: not in READY state` | The connection is not ready | Wait for the [second state 6](api.md#callbacks) |
 | `Noise transport decrypt failed` and `closing session` | A message larger than 8 KB arrived ([issue 21](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/21)) | Keep the answers short |
-| `Envelope buffer too small` | A sent message is larger than 8 KB | Send less data |
+| `Envelope buffer too small` or `JSON output buffer too small` | A sent message is larger than the [limit](configuration.md#limits) | Send less data |
 | `failed to read metadata` and `Binary decode failed` | The server sent a binary message, which the component cannot read | No setting helps |
 | `unknown message type: shake` | Normal in each handshake | Nothing |
 
@@ -36,6 +36,7 @@ A stack overflow can come from a bus message that a task with a small stack send
 | Text | Cause | What to do |
 | :--- | :--- | :--- |
 | `invalid api key` | Wrong access key | Check `access_key` |
+| `bad authorization` | `username` or `access_key` is empty | Set both |
 | `contradicts the pinned key` | The device has another static key than before | Set `noise_static_key_hex`, then run `hivemind-core reset-noise-pin` with the Node ID number of the client |
 | `dropping malformed wire frame` | A bus message of this component ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)) | No setting helps |
 | `rejecting malformed wire frame` | A message went out before the handshake ended ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)) | Send from a task |

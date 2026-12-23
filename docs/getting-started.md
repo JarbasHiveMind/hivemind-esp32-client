@@ -133,8 +133,8 @@ void start_hivemind(void)
 }
 ```
 
-The connection is ready when the log shows state 6, `HM_STATE_READY`. The server log shows
-`protocol v3 Noise session established`.
+The log shows state 6, `HM_STATE_READY`, two times. The connection is ready at the second one.
+The server log shows `protocol v3 Noise session established`.
 
 ## 6. Send audio
 

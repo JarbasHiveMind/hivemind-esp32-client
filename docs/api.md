@@ -52,7 +52,8 @@ The binary callback does not run with hivemind-core. hivemind-core puts metadata
 message, and the decoder of the component cannot read such a message. The log shows
 `failed to read metadata`.
 
-`HM_STATE_READY` arrives two times for one connection
+`HM_STATE_READY` arrives two times for one connection. The first call comes before the device
+sends the last handshake messages
 ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
 
 ## States
@@ -65,7 +66,7 @@ message, and the decoder of the component cannot read such a message. The log sh
 | 3 | `HM_STATE_HANDSHAKE_SENT` | Legacy handshake started |
 | 4 | `HM_STATE_KEY_DERIVED` | Legacy key made |
 | 5 | `HM_STATE_NOISE_HANDSHAKE_SENT` | Noise handshake started |
-| 6 | `HM_STATE_READY` | The handshake is complete |
+| 6 | `HM_STATE_READY` | The device has its session keys. The last handshake messages can still be on their way: see [Callbacks](#callbacks) |
 
 ## Binary types
 

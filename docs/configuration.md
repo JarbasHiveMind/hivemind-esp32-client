@@ -8,7 +8,8 @@ see: api.md
 -->
 
 `hm_client_init` copies the values of an `hm_config_t`. `host` and `password` are required. Without
-one of them, the call returns `ESP_ERR_NO_MEM`.
+one of them, the call returns `ESP_ERR_NO_MEM`. The server also requires `username` and
+`access_key`.
 
 ## Connection
 
@@ -16,7 +17,7 @@ one of them, the call returns `ESP_ERR_NO_MEM`.
 | :--- | :--- | :--- |
 | `host` | Required | Name or address of the server |
 | `port` | `5678` | Port of the server |
-| `username` | Empty | A name for the server log |
+| `username` | Empty | A name for the device. The server refuses an empty one, so set it |
 | `access_key` | Empty | The access key from `add-client`. The server refuses an empty one |
 | `password` | Required | The password from `add-client`. Only a legacy session uses it |
 | `site_id` | `unknown` | The place of the device, such as `kitchen` |
@@ -73,9 +74,9 @@ The **HiveMind Client** menu has three options. The component itself reads none 
 
 | Limit | Value |
 | :--- | :--- |
-| One received message | 8192 bytes |
-| One sent bus message, with its envelope | Less than 8192 bytes, or less than 4096 bytes in a legacy session |
-| Stack of a task that sends a bus message | More than 8 KB. The send function holds an 8192-byte buffer |
+| One received message | 8192 bytes, and in a legacy session less than 4096 bytes after decryption |
+| One sent bus message, with its envelope | Less than 8192 bytes. In a legacy session, at most 4045 bytes with AES-256-GCM or 4049 bytes with ChaCha20-Poly1305 |
+| Stack of a task that sends a bus message | More than 8 KB, or more than 12 KB in a legacy session. The send functions hold these buffers |
 | Metadata of a binary message | None sent |
 | A binary message from hivemind-core | The component cannot read it |
 | Transport | `ws://` only. The access key is readable on the network, the messages are not |
