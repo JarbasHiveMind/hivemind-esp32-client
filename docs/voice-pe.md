@@ -56,13 +56,16 @@ How the answer comes back as sound:
 The binary and base64 modes need a server with
 [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol).
 The firmware uses the first WakeNet model that it finds in the `model` partition. Select the model
-in the ESP Speech Recognition menu. `EXAMPLE_LANGUAGE` sets the language of the base64 and HTTP
-requests, `en-us` by default.
+in the ESP Speech Recognition menu. `EXAMPLE_LANGUAGE` sets the language of the base64 speech input
+and of the HTTP requests, `en-us` by default. The base64 speech output sends no language.
 
 ## Controls
 
-The center button starts and stops a recording in each mode. The dial sets the volume. The mute
-switch stops the recording.
+The center button starts a recording, and a second press ends it. A press does not reset the speech
+detector. So a recording that a wake word or speech started can continue until the device hears
+silence. With `EXAMPLE_LISTEN_VAD_ONLY`, a recording gets no audio until the device hears speech.
+
+The dial sets the volume. The mute switch stops the recording.
 
 | LED color | State |
 | :--- | :--- |
@@ -95,10 +98,13 @@ answer plays at the wrong speed.
 
 | Setting | Value | File |
 | :--- | :--- | :--- |
-| Silence that ends a recording without a wake word | `VP_MAX_SILENCE_MS`, 6000 | `voice_pe_hw.h` |
+| Silence after speech that ends a recording with `EXAMPLE_LISTEN_VAD_ONLY` | `VP_MAX_SILENCE_MS`, 6000 | `voice_pe_hw.h` |
 | Silence that ends a recording after a wake word | `VAD_SILENCE_FRAMES_THRESHOLD`, 20 frames | `speech_detect.c` |
 | Loudness that counts as speech | `VAD_ENERGY_THRESHOLD`, 200 | `vad_simple.c` |
 | Longest recording for base64 and HTTP | `REC_MAX_SAMPLES`, 15 s | `main.c` |
+
+In the wake word mode, silence does not end a recording that the button started, unless the device
+then detects the wake word. Press the button again to end it.
 
 ## Known defects
 
