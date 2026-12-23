@@ -35,7 +35,7 @@ When to listen:
 | Option | Behavior |
 | :--- | :--- |
 | `EXAMPLE_LISTEN_WAKE_WORD` (default) | The device detects a wake word, then records until silence |
-| `EXAMPLE_LISTEN_VAD_ONLY` | The device records when it hears speech. With binary speech input, the server detects the wake word |
+| `EXAMPLE_LISTEN_VAD_ONLY` | Intended to record when the device hears speech, and to let the server detect the wake word. It does not work: see [Known defects](#known-defects) |
 
 How speech goes to the server:
 
@@ -53,8 +53,13 @@ How the answer comes back as sound:
 | `EXAMPLE_TTS_HM_B64` | A bus message `speak:b64_audio` and its response |
 | `EXAMPLE_TTS_HTTP` | A request to the OVOS speech server at `EXAMPLE_OVOS_TTS_URL` |
 
-The binary and base64 modes need a server with
+The binary modes need a server with
 [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol).
+The base64 speech input needs that plugin, or `ovos-dinkum-listener` behind hivemind-core. The
+base64 speech output needs that plugin, or an `ovos-audio` older than 2.1.0a1 behind
+hivemind-core. Later releases of `ovos-audio` keep the direction of the request on the audio, so
+hivemind-core does not send it to the device.
+
 The firmware uses the first WakeNet model that it finds in the `model` partition. Select the model
 in the ESP Speech Recognition menu. `EXAMPLE_LANGUAGE` sets the language of the base64 speech input
 and of the HTTP requests, `en-us` by default. The base64 speech output sends no language.
@@ -63,9 +68,10 @@ and of the HTTP requests, `en-us` by default. The base64 speech output sends no 
 
 The center button starts a recording, and a second press ends it. A press does not reset the speech
 detector. So a recording that a wake word or speech started can continue until the device hears
-silence. With `EXAMPLE_LISTEN_VAD_ONLY`, a recording gets no audio until the device hears speech.
+silence. With `EXAMPLE_LISTEN_VAD_ONLY`, a recording gets no audio ([Known defects](#known-defects)).
 
-The dial sets the volume. The mute switch stops the recording.
+The dial sets the volume. In the wake word mode, the mute switch stops the recording. With
+`EXAMPLE_LISTEN_VAD_ONLY`, it does not stop a recording that the button started.
 
 | LED color | State |
 | :--- | :--- |
@@ -98,9 +104,9 @@ answer plays at the wrong speed.
 
 | Setting | Value | File |
 | :--- | :--- | :--- |
-| Silence after speech that ends a recording with `EXAMPLE_LISTEN_VAD_ONLY` | `VP_MAX_SILENCE_MS`, 6000 | `voice_pe_hw.h` |
+| Silence after speech that ends a recording with `EXAMPLE_LISTEN_VAD_ONLY`. No effect: see [Known defects](#known-defects) | `VP_MAX_SILENCE_MS`, 6000 | `voice_pe_hw.h` |
 | Silence that ends a recording after a wake word | `VAD_SILENCE_FRAMES_THRESHOLD`, 20 frames | `speech_detect.c` |
-| Loudness that counts as speech | `VAD_ENERGY_THRESHOLD`, 200 | `vad_simple.c` |
+| Loudness that counts as speech with `EXAMPLE_LISTEN_VAD_ONLY`. No effect: see [Known defects](#known-defects) | `VAD_ENERGY_THRESHOLD`, 200 | `vad_simple.c` |
 | Longest recording for base64 and HTTP | `REC_MAX_SAMPLES`, 15 s | `main.c` |
 
 In the wake word mode, silence does not end a recording that the button started, unless the device
@@ -108,6 +114,11 @@ then detects the wake word. Press the button again to end it.
 
 ## Known defects
 
+- With `EXAMPLE_LISTEN_VAD_ONLY`, the device never detects speech and sends no audio. One
+  microphone read gives at most 256 samples, and the loop drops each read of fewer than 480.
+- The wake word mode also drops each read that is shorter than the feed chunk of ESP-SR.
+  `speech_detect.h` gives 480 samples as the typical chunk. With a chunk of more than 256 samples,
+  the device detects no wake word and sends no audio.
 - Each recording starts with a bus message. The tasks that send it have 4 KB or 8 KB of stack, and
   [one send needs more than 8 KB](api.md#functions). So a recording overflows the stack.
 - hivemind-core drops each bus message of the firmware

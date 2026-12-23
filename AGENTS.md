@@ -33,8 +33,8 @@ hivemind-core before you say that a protocol change works. `docs/integration-tes
 - The PSK is made on a computer. Never add argon2id to the device.
 - The static key identifies the device. Never make a new one on a reconnect, because the server
   refuses it.
-- A refused handshake must fail at once and not start the reconnect timer. The code does not do this
-  for each case: see issue 22.
+- A refused handshake must fail at once and not start the reconnect timer. The code does not do this:
+  it starts the timer after each lost connection. See issue 22.
 - The firmware in the field must keep working. Do not change the format of a message that an older
   server accepts.
 - The access key identifies the device and is not a secret. The PSK, the static key and the password
