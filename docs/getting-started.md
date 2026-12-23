@@ -1,6 +1,6 @@
 # Getting started
 <!-- agent-hint
-covers: access key on the server, the PSK and the static key, a small program, the first connection
+covers: server setup, access key, the PSK and the static key, build options, a small program, audio
 source: components/hivemind/include/hivemind.h, components/hivemind/src/hivemind.c; hivemind-core derive-psk
 generated: no
 verify: for f in hm_client_init hm_client_set_bus_cb hm_client_set_state_cb hm_client_connect hm_send_binary noise_psk_hex noise_static_key_hex; do grep -q "$f" docs/getting-started.md && grep -q "$f" components/hivemind/include/hivemind.h || exit 1; done
@@ -9,10 +9,30 @@ see: configuration.md
 
 At the end of this page a device has an encrypted connection to your server.
 
-You need ESP-IDF 5.1 or later, an ESP32 with Wi-Fi, and a computer that runs
+You need ESP-IDF 5.1 or later, an ESP32 with Wi-Fi, `jq` and a computer for
 [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core).
 
-## 1. Make an access key
+## 1. Set up the server
+
+Install hivemind-core with prereleases allowed. The stable release fails at import with
+`bitstring` 5 or later.
+
+```bash
+uv pip install --prerelease=allow hivemind-core
+```
+
+Start the server one time before you continue. The first start makes the public key of the server.
+
+```bash
+hivemind-core listen
+```
+
+The server also needs an agent behind it, such as OpenVoiceOS. With no agent, a question gets
+silence. The
+[HiveMind quick start](https://jarbashivemind.github.io/HiveMind-community-docs/quickstart/) shows
+the setup.
+
+## 2. Make an access key
 
 Do this on the server:
 
@@ -20,23 +40,25 @@ Do this on the server:
 hivemind-core add-client --name esp32 --allow recognizer_loop:utterance
 ```
 
-The command prints an access key and a password. Without `--allow`, the server refuses every bus
-message of the device.
+The command prints an access key and a password. Without `--allow`, the server refuses each bus
+message and all binary data of the device.
 
-## 2. Make the device keys
+## 3. Make the device keys
 
-The server and the device prove to each other that they know the password. On other clients,
-argon2id makes a key from the password. This component does not do that on the chip, so you make
-the key on the server and write it to the device.
+The server and the device prove to each other that they know the same pre-shared key (PSK).
+argon2id makes this key from the password. The component does not run argon2id, so you make the
+key on the server and write it to the device. Run the command as the user that runs
+hivemind-core:
 
 ```bash
-hivemind-core derive-psk --password "the password from step 1" \
+hivemind-core derive-psk --password "the password from step 2" \
   --node-id "$(jq -r .public_key ~/.config/hivemind/hivemind-core/_identity.json)"
 ```
 
-The last line is the pre-shared key (PSK): 64 hexadecimal characters. The node ID is the public key
-of the server, not the number that `add-client` prints. The PSK is valid for this server and this
-password only.
+The command prints the PSK as 64 hexadecimal characters. The node ID is the public key of the
+server, not the number that `add-client` prints. When the server has only the shared identity
+file, use `~/.config/hivemind/_identity.json`. The PSK is valid for this server and this password
+only.
 
 The device also needs its own key, which stays the same after a restart:
 
@@ -47,13 +69,30 @@ python3 -c "import secrets; print(secrets.token_hex(32))"
 hivemind-core remembers the first key of each client and refuses another one. Keep both keys
 secret, as you do with the password.
 
-## 3. Write the program
+## 4. Set the build options
 
-Start Wi-Fi first, for example with `example_connect()` from ESP-IDF, as the examples do.
+ESP-IDF does not enable ChaCha20-Poly1305 by default. Add these lines to `sdkconfig.defaults` of
+your project:
+
+```text
+CONFIG_MBEDTLS_HARDWARE_AES=y
+CONFIG_MBEDTLS_PKCS5_C=y
+CONFIG_MBEDTLS_CHACHA20_C=y
+CONFIG_MBEDTLS_POLY1305_C=y
+CONFIG_MBEDTLS_CHACHAPOLY_C=y
+CONFIG_MBEDTLS_GCM_C=y
+```
+
+## 5. Write the program
+
+Copy `components/hivemind` into the `components` directory of your project. Start Wi-Fi first, for
+example with `example_connect()` from ESP-IDF, as the examples do.
 
 ```c
 #include <string.h>
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "hivemind.h"
 
 static const char *TAG = "app";
@@ -83,8 +122,8 @@ void start_hivemind(void)
         .password = "PASSWORD",
         .site_id = "kitchen",
         .reconnect_ms = 5000,
-        .noise_psk_hex = "THE_PSK_FROM_STEP_2",
-        .noise_static_key_hex = "THE_DEVICE_KEY_FROM_STEP_2",
+        .noise_psk_hex = "THE_PSK_FROM_STEP_3",
+        .noise_static_key_hex = "THE_DEVICE_KEY_FROM_STEP_3",
     };
     hm_client_t *client = NULL;
     ESP_ERROR_CHECK(hm_client_init(&client, &config));
@@ -97,34 +136,55 @@ void start_hivemind(void)
 The connection is ready when the log shows state 6, `HM_STATE_READY`. The server log shows
 `protocol v3 Noise session established`.
 
-## 4. Send something
+## 6. Send audio
+
+The server needs the
+[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)
+plugin. Without it, hivemind-core ignores audio. Install it on the server, then enable it as the
+[audio protocol page](https://jarbashivemind.github.io/HiveMind-community-docs/server/audio-binary-protocol/)
+shows:
+
+```bash
+uv pip install --prerelease=allow hivemind-audio-binary-protocol
+```
 
 Send from a task, not from the state callback. The first call with `HM_STATE_READY` comes before
 the handshake ends, and a message at that moment breaks the connection
-([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
+([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)). The task below
+waits 500 ms after each new connection. Put it above `start_hivemind`:
 
 ```c
 static void audio_task(void *arg)
 {
     hm_client_t *client = arg;
     static uint8_t block[1024];
-    while (hm_client_get_state(client) != HM_STATE_READY) {
-        vTaskDelay(pdMS_TO_TICKS(500));
-    }
-    vTaskDelay(pdMS_TO_TICKS(500));
+    bool ready = false;
     while (true) {
-        /* fill block with 16 kHz, 16-bit mono samples */
+        /* Read 16 kHz, 16-bit mono samples into block. The read must wait for the samples. */
+        if (hm_client_get_state(client) != HM_STATE_READY) {
+            ready = false;
+            continue;
+        }
+        if (!ready) {
+            vTaskDelay(pdMS_TO_TICKS(500));
+            ready = true;
+        }
         hm_send_binary(client, HM_BIN_RAW_AUDIO, block, sizeof(block));
     }
 }
 ```
 
-Plain hivemind-core ignores audio. The server needs the
-[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)
-plugin.
+Start the task at the end of `start_hivemind`:
 
-`hm_send_utterance(client, "what time is it")` sends text. hivemind-core drops it because of
-[issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18).
+```c
+xTaskCreate(audio_task, "audio", 4096, client, 5, NULL);
+```
+
+The server listens for its wake word in this stream. The answer arrives as a bus message with
+text. The device gets no speech audio.
+
+`hm_send_utterance(client, "what time is it")` sends text. hivemind-core drops it
+([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)).
 
 ---
 [Home](index.md) · [Configuration →](configuration.md)

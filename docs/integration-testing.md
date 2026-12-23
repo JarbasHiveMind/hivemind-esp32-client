@@ -9,8 +9,8 @@ see: index.md
 
 ## On a computer
 
-The tests need CMake, a C compiler, Python 3 and a network connection. They need no ESP-IDF and no
-device.
+The tests need CMake, Git, a C compiler, Python 3 and a network connection. They need no ESP-IDF
+and no device.
 
 ```bash
 cmake -B build test_host/
@@ -18,12 +18,7 @@ cmake --build build --parallel
 ./build/test_host_runner
 ```
 
-The last lines are:
-
-```text
-89 Tests 0 Failures 0 Ignored
-OK
-```
+The runner returns 0 when all tests pass.
 
 CMake downloads and builds mbedTLS 3.6, Unity and cJSON. The tests use the mbedTLS version that
 ESP-IDF 5 has, not the one of the system. Lines that start with `[E]` are part of the tests.
@@ -51,7 +46,7 @@ The Voice PE example needs `esp32s3`.
 ## What no test covers
 
 `hivemind.c`, which connects the parts, is not in the tests on a computer. No test runs on a
-device, and no test in this repository connects to hivemind-core. The known defects in
+device, and no test in this repository connects to hivemind-core. Several defects in
 [Troubleshooting](troubleshooting.md) are in that part. After a change there, connect a device or a
 program with a stand-in for `esp_websocket_client` to a real hivemind-core, and check that:
 

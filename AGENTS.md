@@ -38,7 +38,7 @@ hivemind-core before you say that a protocol change works. `docs/integration-tes
 - The firmware in the field must keep working. Do not change the format of a message that an older
   server accepts.
 - The access key identifies the device and is not a secret. The PSK, the static key and the password
-  are secrets. Never put one in source, tests or a log.
+  are secrets. Never commit a real one, and never write one to a log.
 - Transport is `ws://`. The Noise session protects the messages.
 
 ## Rules for changes

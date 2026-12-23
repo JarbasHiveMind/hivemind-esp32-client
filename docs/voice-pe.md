@@ -11,8 +11,9 @@ see: troubleshooting.md
 has an ESP32-S3, a microphone processor (XMOS), a speaker codec (AIC3204), a ring of 12 LEDs, a
 button, a dial and a mute switch.
 
-The example needs the change in [Examples](examples.md#add-the-keys), and it has the defects of the
-last section. It replaces the original firmware of the device.
+The example needs the change in [Examples](examples.md#add-the-keys). It replaces the original
+firmware of the device. Read [Known defects](#known-defects) before you flash it: with
+hivemind-core 5, the source shows that no mode completes a voice exchange.
 
 ## Build and flash
 
@@ -34,7 +35,7 @@ When to listen:
 | Option | Behavior |
 | :--- | :--- |
 | `EXAMPLE_LISTEN_WAKE_WORD` (default) | The device detects a wake word, then records until silence |
-| `EXAMPLE_LISTEN_VAD_ONLY` | The device sends all speech, and the server detects the wake word |
+| `EXAMPLE_LISTEN_VAD_ONLY` | The device records when it hears speech. With binary speech input, the server detects the wake word |
 
 How speech goes to the server:
 
@@ -54,8 +55,9 @@ How the answer comes back as sound:
 
 The binary and base64 modes need a server with
 [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol).
-The wake word is the WakeNet model that you select in the ESP Speech Recognition menu.
-`EXAMPLE_LANGUAGE` sets the language, `en-us` by default.
+The firmware uses the first WakeNet model that it finds in the `model` partition. Select the model
+in the ESP Speech Recognition menu. `EXAMPLE_LANGUAGE` sets the language of the base64 and HTTP
+requests, `en-us` by default.
 
 ## Controls
 
@@ -65,12 +67,12 @@ switch stops the recording.
 | LED color | State |
 | :--- | :--- |
 | Dim white | Waits |
-| Cyan | Wake word detected |
+| Cyan | Wake word. After its own detection, the device goes to blue at once |
 | Blue | Records |
 | Purple | Waits for the answer |
 | Green | Speaks |
 | Orange | Muted |
-| Red | No connection |
+| Red | The connection is lost |
 
 ## Pins and settings
 
@@ -87,8 +89,9 @@ switch stops the recording.
 | Button, mute switch | 0, 3 |
 | Dial | 16, 18 |
 
-The microphone runs at 16 kHz and the speaker at 48 kHz. The firmware repeats each sample three
-times, which is enough for speech.
+The microphone runs at 16 kHz and the speaker at 48 kHz. The firmware takes all speech as 16 kHz
+mono and repeats each sample three times. It does not convert another sample rate, so such an
+answer plays at the wrong speed.
 
 | Setting | Value | File |
 | :--- | :--- | :--- |
@@ -99,14 +102,22 @@ times, which is enough for speech.
 
 ## Known defects
 
+- Each recording starts with a bus message. The tasks that send it have 4 KB or 8 KB of stack, and
+  [one send needs more than 8 KB](api.md#functions). So a recording overflows the stack.
+- hivemind-core drops each bus message of the firmware
+  ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)). So the base64
+  and HTTP speech inputs give no answer.
 - The default speech input sends each block as a complete recording, and the default speech output
   never asks for the audio
   ([issue 23](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/23)).
-- The base64 input is limited to 8 KB, which is less than a word. A spoken answer is larger than
-  8 KB, so it ends the session
+- The component cannot read [binary speech audio](api.md#callbacks) from hivemind-core.
+- A base64 recording must fit in an 8 KB message, which holds about 0.2 s of sound. A received
+  message larger than 8 KB ends the session
   ([issue 21](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/21)).
-- Every mode sends bus messages, which hivemind-core drops
-  ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)).
+- The playback buffer holds 32 KB, about one second of sound. The base64 and HTTP outputs put a
+  whole answer into it in one call, so a longer answer does not play.
+- The HTTP speech output puts the answer text into the URL without URL encoding.
+- The LEDs stay orange after you release the mute switch, until the next change of state.
 
 ---
 [← Examples](examples.md) · [Home](index.md) · [Troubleshooting →](troubleshooting.md)

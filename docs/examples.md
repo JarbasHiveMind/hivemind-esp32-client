@@ -12,7 +12,7 @@ hivemind-core 5 without a change:
 
 | Example | Chip | What it does |
 | :--- | :--- | :--- |
-| `examples/text_satellite` | ESP32 | Sends "hello world" and logs the answer |
+| `examples/text_satellite` | ESP32 | Sends "hello world" and logs each `speak` message |
 | `examples/mic_satellite` | ESP32 | Sends the sound of an I2S microphone |
 | `examples/voice_pe_satellite` | ESP32-S3 | A full voice device. See [Voice PE](voice-pe.md) |
 
@@ -51,10 +51,13 @@ The port is fixed to 5678 in `main.c`.
 
 ## Text example
 
-The example sends its utterance in the state callback, before the handshake ends. The server then
-closes the connection
-([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)). Move the call to a
-task, as [getting started](getting-started.md) shows.
+The example calls `hm_send_utterance` in the state callback. The first call comes before the
+handshake ends
+([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)). The callback runs
+in the WebSocket task, which does not have the [stack for a bus message](api.md#functions).
+
+The example gets no answer from hivemind-core 5, because the server drops the utterance
+([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)).
 
 ## Microphone example
 
@@ -68,8 +71,13 @@ The example reads an INMP441 microphone at 16 kHz, 16-bit mono:
 
 Change the pins at the top of `main.c`. The example sends each block of 1024 bytes as
 `HM_BIN_STT_HANDLE`, which the server reads as a complete recording. Use `HM_BIN_RAW_AUDIO` for a
-stream ([issue 23](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/23)). Received
-speech is logged and not played.
+stream ([issue 23](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/23)).
+
+The state callback starts the capture task, and the callback runs two times for one connection. So
+each connection adds two tasks, and they can send before the handshake ends
+([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
+
+The example plays no sound. It logs the text of each `speak` message.
 
 ---
 [← API](api.md) · [Home](index.md) · [Voice PE →](voice-pe.md)

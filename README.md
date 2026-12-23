@@ -8,13 +8,15 @@ see: docs/index.md
 -->
 
 This ESP-IDF component connects an ESP32 to
-[hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core), the server that gives a device
-access to an [OpenVoiceOS](https://openvoiceos.org) assistant. The connection is encrypted with
-a key that you write to the device.
+[hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core). hivemind-core gives the device
+access to an agent, such as an [OpenVoiceOS](https://openvoiceos.org) assistant. A key that you
+write to the device encrypts the connection.
 
-> **Experimental.** No one has reported a run on a real board. In a test on a computer, the
-> connection and binary audio worked with hivemind-core 5. Bus messages, such as an utterance, did
-> not arrive: see [issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18).
+> **Experimental.** No test in this repository runs on a device or connects to hivemind-core.
+> The source shows two large limits with hivemind-core 5. The server drops each bus message that
+> the device sends, such as an utterance
+> ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)). The device
+> cannot read a binary message from the server, so no speech audio arrives.
 
 ## Add it to a project
 
@@ -22,10 +24,12 @@ You need ESP-IDF 5.1 or later. Copy the component into the `components` director
 
 ```bash
 git clone https://github.com/JarbasHiveMind/hivemind-esp32-client
+mkdir -p your-project/components
 cp -r hivemind-esp32-client/components/hivemind your-project/components/
 ```
 
-[Getting started](docs/getting-started.md) shows the key that the device needs and a small program.
+[Getting started](docs/getting-started.md) shows the server setup, the build options, the device
+keys and a small program.
 
 ## Documentation
 
@@ -38,13 +42,14 @@ cp -r hivemind-esp32-client/components/hivemind your-project/components/
 | [Voice PE](docs/voice-pe.md) | The example for the Home Assistant Voice Preview Edition |
 | [Troubleshooting](docs/troubleshooting.md) | Log messages, causes and known defects |
 | [Testing](docs/integration-testing.md) | Tests on a computer and the firmware build |
+| [Microcontrollers in the HiveMind docs](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/microcontrollers/) | This component and the MicroPython client in the HiveMind mesh |
 
 ## Related projects
 
 - [hivemind-micropython-client](https://github.com/JarbasHiveMind/hivemind-micropython-client): a
   client for MicroPython.
 - [hivemind-websocket-client](https://github.com/JarbasHiveMind/hivemind-websocket-client): the
-  Python client, which has the full protocol.
+  Python client.
 
 ## License
 
