@@ -9,8 +9,8 @@ see: docs/index.md
 
 This ESP-IDF component connects an ESP32 to
 [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core). hivemind-core gives the device
-access to an agent, such as an [OpenVoiceOS](https://openvoiceos.org) assistant. A key that you
-write to the device encrypts the connection.
+access to an agent, such as an [OpenVoiceOS](https://openvoiceos.org) assistant. The connection is
+encrypted. A key that you write to the device proves its identity to the server.
 
 > **Experimental.** No test in this repository runs on a device or connects to hivemind-core.
 > The source shows two large limits with hivemind-core 5. The server drops each bus message that
@@ -35,9 +35,10 @@ keys and a small program.
 
 | Page | Content |
 | :--- | :--- |
+| [Documentation index](docs/index.md) | The page list and the protocol support |
 | [Getting started](docs/getting-started.md) | Make the access key and the device keys, connect |
 | [Configuration](docs/configuration.md) | Each field of `hm_config_t` and the build options |
-| [API](docs/api.md) | Functions, callbacks, states and protocol support |
+| [API](docs/api.md) | Functions, callbacks, states and binary types |
 | [Examples](docs/examples.md) | The text example and the microphone example |
 | [Voice PE](docs/voice-pe.md) | The example for the Home Assistant Voice Preview Edition |
 | [Troubleshooting](docs/troubleshooting.md) | Log messages, causes and known defects |

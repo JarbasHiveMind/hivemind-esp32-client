@@ -23,9 +23,10 @@ The server names the reason for most refusals.
 | `failed to read metadata` and `Binary decode failed` | The server sent a binary message, which the component cannot read | No setting helps |
 | `unknown message type: shake` | Normal in each handshake | Nothing |
 
-The component does not close the connection after a failed handshake. The state stays at 2 or 5
-until the connection ends. After each lost connection the component tries again, with no limit and
-no check of the reason
+The component does not close the connection when a handshake fails on the device. The state stays
+below 6 until the connection ends: at 2 when the device refuses the offer of the server, and at 5
+when the Noise handshake fails. After each lost connection the component tries again, with no limit
+and no check of the reason
 ([issue 22](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/22)).
 
 A stack overflow can come from a bus message that a task with a small stack sends. See

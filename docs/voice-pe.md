@@ -76,7 +76,7 @@ The dial sets the volume. In the wake word mode, the mute switch stops the recor
 | LED color | State |
 | :--- | :--- |
 | Dim white | Waits |
-| Cyan | Wake word. After its own detection, the device goes to blue at once |
+| Cyan | Wake word. After its own detection, the device goes to blue at once, unless it already records |
 | Blue | Records |
 | Purple | Waits for the answer |
 | Green | Speaks |
