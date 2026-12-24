@@ -27,6 +27,10 @@ The examples have no setting for the device keys
 .noise_static_key_hex = "THE_DEVICE_KEY",
 ```
 
+The examples also need a larger stack for the WebSocket task, or the handshake can overflow it
+([issue 26](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/26)). Set
+`.task_stack` as in [Write the program](getting-started.md#5-write-the-program).
+
 Do not commit the file with the keys in it.
 
 ## Build and flash
@@ -52,7 +56,7 @@ The port is fixed to 5678 in `main.c`.
 ## Text example
 
 The example calls `hm_send_utterance` in the state callback, and gets no answer from
-hivemind-core 5. The source shows three defects:
+hivemind-core 5. With the keys and the larger stack in place, the source shows three more defects:
 
 - The callback runs in the WebSocket task, which does not have the
   [stack for a bus message](api.md#functions).

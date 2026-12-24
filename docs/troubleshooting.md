@@ -29,8 +29,9 @@ when the Noise handshake fails. After each lost connection the component tries a
 and no check of the reason
 ([issue 22](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/22)).
 
-A stack overflow can come from the handshake in the WebSocket task, or from a bus message that a
-task with a small stack sends. See
+A stack overflow can come from the handshake in the WebSocket task.
+[Write the program](getting-started.md#5-write-the-program) shows how to give that task a larger
+stack. It can also come from a bus message that a task with a small stack sends. See
 [Limits](configuration.md#limits).
 
 ## Log of the server

@@ -137,9 +137,10 @@ When the handshake completes, the log shows state 6, `HM_STATE_READY`, two times
 ready at the second one. The server log shows `protocol v3 Noise session established`.
 
 The handshake runs in the WebSocket task. Its functions hold about 5 KB of buffers, and that task has
-a stack of 4 KB, because the component does not set another size. If the device reports a stack
-overflow during the handshake, set `.task_stack` in `ws_cfg` in
-`components/hivemind/src/hivemind.c` to a larger value.
+a stack of 4 KB, because the component does not set another size
+([issue 26](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/26)). Before you
+build, set `.task_stack` in `ws_cfg` in `components/hivemind/src/hivemind.c` to a value well above
+5 KB. No value was measured on a device.
 
 ## 6. Send audio
 

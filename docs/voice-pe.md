@@ -85,7 +85,7 @@ The dial sets the volume. In the wake word mode, the mute switch stops the recor
 
 ## Pins and settings
 
-`voice_pe_hw.h` has all pins. The table of settings below names the file of each time.
+`voice_pe_hw.h` has all pins. The second table names the file of each setting that it lists.
 
 | Part | GPIO |
 | :--- | :--- |
