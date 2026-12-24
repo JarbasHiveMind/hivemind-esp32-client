@@ -60,6 +60,11 @@ base64 speech output needs that plugin, or an `ovos-audio` older than 2.1.0a1 be
 hivemind-core. Later releases of `ovos-audio` keep the direction of the request on the audio, so
 hivemind-core does not send it to the device.
 
+The satellite accepts the current name and the legacy name of a spoken reply (`ovos.utterance.speak`,
+`speak`) and of its audio (`ovos.audio.speech`, `speak:b64_audio.response`). When a server sends both
+names of one message, the satellite plays it once. Firmware that knows only the legacy names stays
+silent with a server that sends the current names, until you flash the current example.
+
 The firmware uses the first WakeNet model that it finds in the `model` partition. Select the model
 in the ESP Speech Recognition menu. `EXAMPLE_LANGUAGE` sets the language of the base64 speech input
 and of the HTTP requests, `en-us` by default. The base64 speech output sends no language.

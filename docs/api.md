@@ -44,7 +44,8 @@ void on_state(hm_client_t *client, hm_state_t state);
 The message callbacks run in the WebSocket task. Copy what you need, because the data is not valid
 after the callback returns.
 
-For a bus message, `type` is its name, such as `speak`. Other protocol messages reach the same
+For a bus message, `type` is its name. A spoken reply has the name `ovos.utterance.speak` or the
+legacy name `speak`, so compare `type` with both. Other protocol messages reach the same
 callback with an uppercase type, such as `PROPAGATE` or `PING`, and the payload as `data`. The
 component answers none of them. It drops an `intercom` message.
 

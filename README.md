@@ -13,6 +13,8 @@ access to an agent, such as an [OpenVoiceOS](https://openvoiceos.org) assistant.
 encrypted. A key that you write to the device proves its identity to the server.
 
 > **Experimental.** No test in this repository runs on a device or connects to hivemind-core.
+> No example can connect to hivemind-core 5 without a change, because the examples have no setting
+> for the device keys ([Examples](docs/examples.md#add-the-keys)).
 > The source shows large limits with hivemind-core 5. The server drops each bus message that
 > the device sends, such as an utterance
 > ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)). The device

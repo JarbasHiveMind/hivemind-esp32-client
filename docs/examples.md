@@ -12,7 +12,7 @@ hivemind-core 5 without a change:
 
 | Example | Chip | What it does |
 | :--- | :--- | :--- |
-| `examples/text_satellite` | ESP32 | Sends "hello world" and logs each `speak` message |
+| `examples/text_satellite` | ESP32 | Sends "hello world" and logs each spoken reply |
 | `examples/mic_satellite` | ESP32 | Sends the sound of an I2S microphone |
 | `examples/voice_pe_satellite` | ESP32-S3 | A full voice device. See [Voice PE](voice-pe.md) |
 
@@ -85,7 +85,8 @@ The state callback starts the capture task, and the callback runs two times for 
 each connection adds two tasks, and they can send before the handshake ends
 ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
 
-The example plays no sound. It logs the text of each `speak` message.
+The example plays no sound. Like the text example, it logs the text of each spoken reply
+(`ovos.utterance.speak` or the legacy `speak`).
 
 ---
 [← API](api.md) · [Home](index.md) · [Voice PE →](voice-pe.md)
