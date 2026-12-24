@@ -40,9 +40,9 @@ A stack overflow can come from a bus message that a task with a small stack send
 | `bad authorization` | `username` or `access_key` is empty | Set both |
 | `contradicts the pinned key` | The device has another static key than before | Set `noise_static_key_hex`, then run `hivemind-core reset-noise-pin` with the Node ID number of the client |
 | `dropping malformed wire frame` | A bus message of this component ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)) | No setting helps |
-| `rejecting malformed wire frame` | A message went out before the handshake ended ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)) | Send from a task |
+| `rejecting malformed wire frame` | A message went out before the handshake ended ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)) | Send from a task that waits after each new connection, as in [Send audio](getting-started.md#6-send-audio) |
 | `Ignoring received binary` | The server has no audio plugin | Install hivemind-audio-binary-protocol |
-| `policy denied` | The client has no grant for this message | Run `hivemind-core allow-msg <type> <client id>` |
+| `policy denied binary payload` | The client has no grant at all. One grant of any message type also admits binary data | Run `hivemind-core allow-msg recognizer_loop:utterance <client id>` |
 
 ## Nothing arrives at the server
 

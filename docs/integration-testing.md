@@ -29,7 +29,8 @@ ESP-IDF 5 has, not the one of the system. Lines that start with `[E]` are part o
 | `test_protocol.c` | The state machine and the envelopes |
 | `test_crypto.c` | The legacy ciphers and the key from a password |
 | `test_binary.c` | The binary message format |
-| `test_audio_util.c`, `test_vad_simple.c`, `test_wav_header.c` | The audio code of the Voice PE example |
+| `test_audio_util.c`, `test_vad_simple.c` | `audio_util.c` and `vad_simple.c` of the Voice PE example |
+| `test_wav_header.c` | A copy of the WAV header functions of the Voice PE example. A change in `ovos_http.c` or `main.c` does not reach this test |
 
 ## Firmware build
 
