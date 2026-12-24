@@ -13,10 +13,12 @@ access to an agent, such as an [OpenVoiceOS](https://openvoiceos.org) assistant.
 encrypted. A key that you write to the device proves its identity to the server.
 
 > **Experimental.** No test in this repository runs on a device or connects to hivemind-core.
-> The source shows two large limits with hivemind-core 5. The server drops each bus message that
+> The source shows large limits with hivemind-core 5. The server drops each bus message that
 > the device sends, such as an utterance
 > ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)). The device
-> cannot read a binary message from the server, so no speech audio arrives.
+> cannot read a binary message from the server, so no speech audio arrives. The handshake holds
+> about 5 KB of buffers in the WebSocket task, which has a stack of 4 KB, so it can overflow the
+> stack.
 
 ## Add it to a project
 

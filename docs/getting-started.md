@@ -7,7 +7,7 @@ verify: for f in hm_client_init hm_client_set_bus_cb hm_client_set_state_cb hm_c
 see: configuration.md
 -->
 
-At the end of this page a device has an encrypted connection to your server.
+This page shows how to set up the server, make the keys and write a program that connects.
 
 You need ESP-IDF 5.1 or later, an ESP32 with Wi-Fi, `jq` and a computer for
 [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core).
@@ -133,8 +133,13 @@ void start_hivemind(void)
 }
 ```
 
-The log shows state 6, `HM_STATE_READY`, two times. The connection is ready at the second one.
-The server log shows `protocol v3 Noise session established`.
+When the handshake completes, the log shows state 6, `HM_STATE_READY`, two times. The connection is
+ready at the second one. The server log shows `protocol v3 Noise session established`.
+
+The handshake runs in the WebSocket task. Its functions hold about 5 KB of buffers, and that task has
+a stack of 4 KB, because the component does not set another size. If the device reports a stack
+overflow during the handshake, set `.task_stack` in `ws_cfg` in
+`components/hivemind/src/hivemind.c` to a larger value.
 
 ## 6. Send audio
 
