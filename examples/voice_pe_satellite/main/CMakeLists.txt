@@ -11,9 +11,11 @@ idf_component_register(
         "vad_simple.c"
         "ovos_http.c"
         "audio_util.c"
+        "bus_names.c"
     INCLUDE_DIRS "."
     REQUIRES
         hivemind
+        json
         driver
         esp_driver_i2s
         led_strip

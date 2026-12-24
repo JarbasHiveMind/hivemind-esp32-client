@@ -106,10 +106,15 @@ void test_autil_99(void);   /* audio_apply_volume 50 percent halves amplitude */
 void test_autil_108(void);  /* audio_apply_volume small volume */
 
 /* test_bus_names.c — TEST_FILE_ID=names */
-void test_names_9(void);   /* speak matches the spec name and the legacy name */
-void test_names_15(void);  /* speak rejects the related names */
-void test_names_23(void);  /* speech audio matches the spec name and the legacy name */
-void test_names_29(void);  /* speech audio rejects the request names */
+void test_names_39(void);    /* a frame and its marked copy play once */
+void test_names_51(void);    /* two equal frames with the legacy name both play */
+void test_names_60(void);    /* one frame under either name plays */
+void test_names_69(void);    /* a legacy frame before the pair is a separate reply */
+void test_names_79(void);    /* an equal legacy frame without the mark plays */
+void test_names_88(void);    /* one frame hides one marked frame with the same content */
+void test_names_100(void);   /* mixed pairs from two senders play once each */
+void test_names_111(void);   /* other names and missing content give nothing */
+void test_names_123(void);   /* a message without a context plays */
 
 /* test_crypto.c — TEST_FILE_ID=crypto */
 void test_crypto_18(void);   /* hsub generation */
@@ -214,10 +219,15 @@ int main(void)
     RUN_TEST(test_autil_108);
 
     /* Bus message name tests */
-    RUN_TEST(test_names_9);
-    RUN_TEST(test_names_15);
-    RUN_TEST(test_names_23);
-    RUN_TEST(test_names_29);
+    RUN_TEST(test_names_39);
+    RUN_TEST(test_names_51);
+    RUN_TEST(test_names_60);
+    RUN_TEST(test_names_69);
+    RUN_TEST(test_names_79);
+    RUN_TEST(test_names_88);
+    RUN_TEST(test_names_100);
+    RUN_TEST(test_names_111);
+    RUN_TEST(test_names_123);
 
     /* Protocol tests */
     RUN_TEST(test_proto_14);

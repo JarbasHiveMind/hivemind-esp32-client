@@ -1,24 +1,36 @@
 /**
  * @file bus_names.h
- * @brief Name checks for bus messages that have a legacy and a spec name.
+ * @brief Reads bus messages that have a specification name and a legacy name.
  *
- * A server sends each message once, under one of the two names.
+ * Most servers send such a message once, under one of its two names. Beside a
+ * current OVOS, hivemind-core 4.0.0 sends it under the specification name, and
+ * then again as a marked copy under the legacy name. Some skills send only the
+ * legacy name, so that name alone does not show a copy.
  */
 #pragma once
 
-#include <stdbool.h>
-#include <string.h>
+#include <stdint.h>
+#include "cJSON.h"
 
-/** True for a spoken reply (data.utterance). */
-static inline bool bus_is_speak(const char *type)
-{
-    return strcmp(type, "ovos.utterance.speak") == 0 ||
-           strcmp(type, "speak") == 0;
-}
+/** Messages that can wait for their copies at the same time. */
+#define BUS_COPIES_MAX 4
 
-/** True for the audio answer to speak:b64_audio (data.audio, base64 WAV). */
-static inline bool bus_is_speech_audio(const char *type)
-{
-    return strcmp(type, "ovos.audio.speech") == 0 ||
-           strcmp(type, "speak:b64_audio.response") == 0;
-}
+/** Messages with a specification name whose copy did not arrive. Zero means empty. */
+typedef struct {
+    uint32_t pending[BUS_COPIES_MAX];
+    unsigned next;
+} bus_copies_t;
+
+/**
+ * @brief Text of a spoken reply.
+ * @return data.utterance, or NULL for another message or a copy.
+ */
+const char *bus_reply_text(bus_copies_t *copies, const char *type,
+                           const cJSON *data, const cJSON *context);
+
+/**
+ * @brief Base64 WAV of the answer to speak:b64_audio.
+ * @return data.audio, or NULL for another message or a copy.
+ */
+const char *bus_reply_audio(bus_copies_t *copies, const char *type,
+                            const cJSON *data, const cJSON *context);

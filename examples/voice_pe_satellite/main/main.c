@@ -51,6 +51,7 @@ static const char *TAG = "voice_pe";
 static hm_client_t *s_client = NULL;
 static volatile sat_state_t s_state = SAT_IDLE;
 static volatile bool s_streaming = false;
+static bus_copies_t s_copies;
 
 /* Language from menuconfig (default "en-us"). */
 #ifdef CONFIG_EXAMPLE_LANGUAGE
@@ -238,23 +239,19 @@ static void on_bus_message(hm_client_t *client, const char *type,
     ESP_LOGI(TAG, "Bus: %s", type);
 
     /* speak → request TTS (for b64/http modes) or just log (binary mode). */
-    if (bus_is_speak(type)) {
-        cJSON *utt = cJSON_GetObjectItem(data, "utterance");
-        if (utt && cJSON_IsString(utt)) {
-            ESP_LOGI(TAG, "TTS: %s", utt->valuestring);
-            if (s_tts != TTS_HM_BINARY) {
-                request_tts(utt->valuestring);
-            }
-            /* TTS_HM_BINARY: hub will send audio via on_binary. */
+    const char *text = bus_reply_text(&s_copies, type, data, context);
+    if (text) {
+        ESP_LOGI(TAG, "TTS: %s", text);
+        if (s_tts != TTS_HM_BINARY) {
+            request_tts(text);
         }
+        /* TTS_HM_BINARY: the server sends the audio via on_binary. */
     }
 
     /* Base64 TTS response. */
-    if (bus_is_speech_audio(type)) {
-        cJSON *audio = cJSON_GetObjectItem(data, "audio");
-        if (audio && cJSON_IsString(audio)) {
-            decode_b64_wav_to_speaker(audio->valuestring);
-        }
+    const char *audio = bus_reply_audio(&s_copies, type, data, context);
+    if (audio) {
+        decode_b64_wav_to_speaker(audio);
     }
 
     /* Base64 STT transcription response. */

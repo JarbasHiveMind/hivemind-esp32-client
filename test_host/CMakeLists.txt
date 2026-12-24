@@ -78,6 +78,7 @@ add_executable(test_host_runner
     ../components/hivemind/src/hivemind_protocol.c
     ../examples/voice_pe_satellite/main/vad_simple.c
     ../examples/voice_pe_satellite/main/audio_util.c
+    ../examples/voice_pe_satellite/main/bus_names.c
     ${unity_SOURCE_DIR}/src/unity.c
     ${cjson_SOURCE_DIR}/cJSON.c
 )
