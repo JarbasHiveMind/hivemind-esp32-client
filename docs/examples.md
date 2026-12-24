@@ -58,8 +58,9 @@ The port is fixed to 5678 in `main.c`.
 The example calls `hm_send_utterance` in the state callback, and gets no answer from
 hivemind-core 5. With the keys and the larger stack in place, the source shows three more defects:
 
-- The callback runs in the WebSocket task, which does not have the
-  [stack for a bus message](api.md#functions).
+- The callback sends from the WebSocket task.
+  [A bus message needs more than 8 KB of stack](api.md#functions), so a stack that is only large
+  enough for the handshake can overflow.
 - The first call comes before the handshake ends
   ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
   The server closes the connection when the utterance arrives at that time.
