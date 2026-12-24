@@ -18,7 +18,8 @@ static void on_bus_message(hm_client_t *client, const char *type,
 {
     ESP_LOGI(TAG, "Bus message: type=%s", type);
 
-    if (strcmp(type, "speak") == 0) {
+    if (strcmp(type, "ovos.utterance.speak") == 0 ||
+        strcmp(type, "speak") == 0) {
         cJSON *utterance = cJSON_GetObjectItem(data, "utterance");
         if (utterance && cJSON_IsString(utterance)) {
             ESP_LOGI(TAG, "TTS: %s", utterance->valuestring);

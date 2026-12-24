@@ -90,8 +90,10 @@ Hub ──[HM_BIN_TTS_AUDIO chunks]──→ Device speaker
 ### TTS_HM_B64
 ```
 Device ──[speak:b64_audio]──→ Hub
-Hub ──[speak:b64_audio.response, base64 WAV]──→ Device speaker
+Hub ──[ovos.audio.speech or speak:b64_audio.response, base64 WAV]──→ Device speaker
 ```
+
+The satellite accepts the spec name and the legacy name of a spoken reply (`ovos.utterance.speak`, `speak`) and of its audio. When a server sends both names of one message, the satellite plays it once. Firmware that knows only the legacy names stays silent with a server that sends the spec names, until you flash the current example.
 
 ### TTS_HTTP
 ```
