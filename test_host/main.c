@@ -105,6 +105,12 @@ void test_autil_90(void);   /* audio_apply_volume zero volume is silence */
 void test_autil_99(void);   /* audio_apply_volume 50 percent halves amplitude */
 void test_autil_108(void);  /* audio_apply_volume small volume */
 
+/* test_bus_names.c — TEST_FILE_ID=names */
+void test_names_9(void);   /* speak matches the spec name and the legacy name */
+void test_names_15(void);  /* speak rejects the related names */
+void test_names_23(void);  /* speech audio matches the spec name and the legacy name */
+void test_names_29(void);  /* speech audio rejects the request names */
+
 /* test_crypto.c — TEST_FILE_ID=crypto */
 void test_crypto_18(void);   /* hsub generation */
 void test_crypto_28(void);   /* hsub IV extraction */
@@ -206,6 +212,12 @@ int main(void)
     RUN_TEST(test_autil_90);
     RUN_TEST(test_autil_99);
     RUN_TEST(test_autil_108);
+
+    /* Bus message name tests */
+    RUN_TEST(test_names_9);
+    RUN_TEST(test_names_15);
+    RUN_TEST(test_names_23);
+    RUN_TEST(test_names_29);
 
     /* Protocol tests */
     RUN_TEST(test_proto_14);

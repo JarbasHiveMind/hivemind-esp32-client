@@ -44,6 +44,7 @@
 #include "vad_simple.h"
 #include "ovos_http.h"
 #include "audio_util.h"
+#include "bus_names.h"
 
 static const char *TAG = "voice_pe";
 
@@ -237,7 +238,7 @@ static void on_bus_message(hm_client_t *client, const char *type,
     ESP_LOGI(TAG, "Bus: %s", type);
 
     /* speak → request TTS (for b64/http modes) or just log (binary mode). */
-    if (strcmp(type, "speak") == 0) {
+    if (bus_is_speak(type)) {
         cJSON *utt = cJSON_GetObjectItem(data, "utterance");
         if (utt && cJSON_IsString(utt)) {
             ESP_LOGI(TAG, "TTS: %s", utt->valuestring);
@@ -249,7 +250,7 @@ static void on_bus_message(hm_client_t *client, const char *type,
     }
 
     /* Base64 TTS response. */
-    if (strcmp(type, "speak:b64_audio.response") == 0) {
+    if (bus_is_speech_audio(type)) {
         cJSON *audio = cJSON_GetObjectItem(data, "audio");
         if (audio && cJSON_IsString(audio)) {
             decode_b64_wav_to_speaker(audio->valuestring);

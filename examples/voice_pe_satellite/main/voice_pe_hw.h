@@ -106,7 +106,8 @@ typedef enum {
  *   Hub sends TTS as HM_BIN_TTS_AUDIO binary frames. (Default)
  *
  * TTS_HM_B64:
- *   Request via speak:b64_audio, receive speak:b64_audio.response.
+ *   Request via speak:b64_audio, receive ovos.audio.speech or
+ *   speak:b64_audio.response.
  *
  * TTS_HTTP:
  *   GET from OVOS TTS HTTP server. Device fetches audio directly.
