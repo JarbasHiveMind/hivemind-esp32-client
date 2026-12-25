@@ -1,195 +1,92 @@
-# HiveMind ESP32 Client Examples
+# Examples
+<!-- agent-hint
+covers: the text and microphone examples, their settings, the changes that hivemind-core 5 needs
+source: examples/text_satellite/, examples/mic_satellite/
+generated: no
+verify: for k in $(grep -ohE 'EXAMPLE_HIVEMIND_[A-Z]+' examples/text_satellite/main/Kconfig.projbuild examples/mic_satellite/main/Kconfig.projbuild | sort -u); do grep -q "$k" docs/examples.md || exit 1; done && grep -q 'I2S_BCK_PIN *26' examples/mic_satellite/main/main.c && ! grep -rq psk examples/text_satellite examples/mic_satellite
+see: voice-pe.md
+-->
 
-**Practical implementation examples for common HiveMind satellite use cases on ESP32.**
+The repository has three ESP-IDF projects. Each one builds in CI, and none can connect to
+hivemind-core 5 without a change:
 
----
+| Example | Chip | What it does |
+| :--- | :--- | :--- |
+| `examples/text_satellite` | ESP32 | Sends "hello world" and logs each spoken reply |
+| `examples/mic_satellite` | ESP32 | Sends the sound of an I2S microphone |
+| `examples/voice_pe_satellite` | ESP32-S3 | A full voice device. See [Voice PE](voice-pe.md) |
 
-## 1. Text Satellite (Text Command + TTS Response)
+## Add the keys
 
-This example connects to the hub, sends a "hello world" utterance upon connection, and logs any "speak" messages received (TTS).
-
-```c
-#include <string.h>
-#include "esp_log.h"
-#include "hivemind.h"
-
-static const char *TAG = "text_sat";
-
-// Callback for bus messages (e.g. TTS responses)
-static void on_bus_message(hm_client_t *client, const char *type, cJSON *data, cJSON *context) {
-    if (strcmp(type, "speak") == 0) {
-        cJSON *utterance = cJSON_GetObjectItem(data, "utterance");
-        if (cJSON_IsString(utterance)) {
-            ESP_LOGI(TAG, "TTS response: %s", utterance->valuestring);
-        }
-    }
-}
-
-// Callback for state changes (e.g. handshake completion)
-static void on_state_change(hm_client_t *client, hm_state_t state) {
-    if (state == HM_STATE_READY) {
-        ESP_LOGI(TAG, "Connected! Sending utterance...");
-        hm_send_utterance(client, "what time is it?");
-    }
-}
-
-void app_main(void) {
-    // ... Wi-Fi initialization code ...
-
-    hm_config_t config = {
-        .host = "192.168.1.100",
-        .port = 5678,
-        .username = "esp32-user",
-        .access_key = "...",
-        .password = "...",
-        .site_id = "living-room",
-    };
-
-    hm_client_t *client = NULL;
-    hm_client_init(&client, &config);
-    hm_client_set_bus_cb(client, on_bus_message);
-    hm_client_set_state_cb(client, on_state_change);
-    
-    hm_client_connect(client);
-}
-```
-
----
-
-## 2. Mic Satellite (Streaming Audio to Hub)
-
-This example demonstrates how to stream raw PCM audio (e.g., from an I2S microphone) to the HiveMind hub for STT processing.
+The examples have no setting for the device keys
+([issue 20](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/20)). Make the keys as in
+[getting started](getting-started.md), and add two lines to `config` in `main/main.c`:
 
 ```c
-#include "hivemind.h"
-#include "driver/i2s.h"
-
-#define I2S_READ_LEN 2048
-
-void mic_task(void *param) {
-    hm_client_t *client = (hm_client_t *)param;
-    uint8_t *buf = malloc(I2S_READ_LEN);
-    size_t bytes_read;
-
-    while (1) {
-        // Read from I2S mic
-        i2s_read(I2S_NUM_0, buf, I2S_READ_LEN, &bytes_read, portMAX_DELAY);
-
-        // Send binary audio frame if client is ready
-        if (hm_client_get_state(client) == HM_STATE_READY) {
-            hm_send_binary(client, HM_BIN_RAW_AUDIO, buf, bytes_read);
-        }
-    }
-}
-
-// In app_main, after initializing client:
-xTaskCreate(mic_task, "mic_task", 4096, client, 5, NULL);
+.noise_psk_hex = "THE_PSK",
+.noise_static_key_hex = "THE_DEVICE_KEY",
 ```
 
----
+The examples also need a larger stack for the WebSocket task, or the handshake can overflow it
+([issue 26](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/26)). Set
+`.task_stack` as in [Write the program](getting-started.md#5-write-the-program).
 
-## 3. Handling TTS Audio (Speaker Satellite)
+Do not commit the file with the keys in it.
 
-Register a binary callback to receive and play back TTS audio chunks from the hub.
+## Build and flash
 
-```c
-#include "hivemind.h"
-
-static void on_binary(hm_client_t *client, hm_bin_type_t bin_type, const uint8_t *data, size_t len) {
-    if (bin_type == HM_BIN_TTS_AUDIO) {
-        // 'data' is raw 16kHz 16-bit Mono PCM
-        // play_to_i2s_speaker(data, len);
-    }
-}
-
-// In app_main:
-hm_client_set_binary_cb(client, on_binary);
-```
-
----
-
-## 4. Custom Bus Message
-
-Trigger a custom skill or event on the HiveMind hub.
-
-```c
-cJSON *data = cJSON_CreateObject();
-cJSON_AddStringToObject(data, "action", "turn_on");
-cJSON_AddNumberToObject(data, "brightness", 100);
-
-hm_send_bus_message(client, "home.automation:light", data, NULL);
-
-cJSON_Delete(data);
-```
-
----
-
-## 5. Voice PE Satellite (Full Hardware Satellite)
-
-Configurable satellite for the **Home Assistant Voice Preview Edition** board (ESP32-S3). Three independent configuration axes via `idf.py menuconfig`.
-
-**Hardware**: XMOS Voice Kit (mic) + TI AIC3204 (speaker) + 12x WS2812 LED ring + center button + mute switch.
-
-**Source**: `examples/voice_pe_satellite/`
-
-### Configuration Axes
-
-**Listening mode** (how the device decides when to listen):
-
-| Mode | On Device | On Hub | Mirrors |
-|------|-----------|--------|---------|
-| VAD only | Energy-based VAD | Wake word + STT + TTS | `hivemind-mic-satellite` |
-| Wake word | ESP-SR WakeNet "hi_esp" + VAD | STT + TTS | `HiveMind-voice-relay` |
-
-**STT transport** (how speech audio reaches the STT engine):
-
-| Mode | Protocol | Latency |
-|------|----------|---------|
-| HM binary | Stream PCM chunks (`HM_BIN_RAW_AUDIO`) | Lowest (streaming) |
-| HM base64 | Batch WAV via `recognizer_loop:b64_transcribe` | Medium (after silence) |
-| OVOS HTTP | POST WAV to OVOS STT server | Medium (after silence) |
-
-**TTS transport** (how synthesized audio is obtained):
-
-| Mode | Protocol |
-|------|----------|
-| HM binary | Hub pushes `HM_BIN_TTS_AUDIO` chunks |
-| HM base64 | Request/response via `speak:b64_audio` bus messages |
-| OVOS HTTP | GET from OVOS TTS server |
-
-### Key Files
-- `main.c`: mode dispatch, HiveMind callbacks, two task variants (VAD-only / wake word)
-- `speech_detect.c/h`: ESP-SR AFE wrapper (WakeNet + VAD)
-- `vad_simple.c/h`: energy-based VAD for mic-satellite mode
-- `ovos_http.c/h`: OVOS STT/TTS HTTP client
-- `voice_pe_hw.h`: pin definitions + all mode/state enums
-- `codec_init.c`: I2C bus, XMOS reset, AIC3204 DAC register sequence
-- `i2s_mic.c`: 32-bit stereo to 16-bit mono extraction
-- `i2s_spk.c`: ring buffer, 16k to 48k upsample, stereo output
-- `led_ring.c`: 7-state solid colors
-- `button.c`: GPIO0 push-to-talk override, GPIO3 mute
-
-### LED States
-
-| State | Color | Meaning |
-|-------|-------|---------|
-| IDLE | Dim white | Listening for wake word / VAD |
-| WAKE_DETECTED | Cyan | Wake word heard |
-| LISTENING | Blue | Streaming audio |
-| THINKING | Purple | Waiting for STT / hub response |
-| SPEAKING | Green | Playing TTS |
-| MUTED | Orange | Mic disabled |
-| ERROR | Red | Disconnected |
-
-### Build
 ```bash
-cd examples/voice_pe_satellite
-idf.py set-target esp32s3
-idf.py menuconfig   # Configure listen/STT/TTS modes + WiFi + HiveMind creds
-idf.py build flash monitor
+cd examples/text_satellite
+idf.py set-target esp32
+idf.py menuconfig
+idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
-**Dependencies**: `espressif/esp-sr ^1.3.0`, `espressif/led_strip ^2.5.0` (auto-fetched via `idf_component.yml`). Requires 16 MB flash with custom partition table.
+In the menu, set the Wi-Fi name and password under **Example Connection Configuration**. Set the
+server in the menu of the example:
+
+| Option | Value |
+| :--- | :--- |
+| `EXAMPLE_HIVEMIND_HOST` | Address of the server |
+| `EXAMPLE_HIVEMIND_KEY` | The access key |
+| `EXAMPLE_HIVEMIND_PASSWORD` | The password |
+
+The port is fixed to 5678 in `main.c`.
+
+## Text example
+
+The example calls `hm_send_utterance` in the state callback, and gets no answer from
+hivemind-core 5. With the keys and the larger stack in place, the source shows three more defects:
+
+- The callback sends from the WebSocket task.
+  [A bus message needs more than 8 KB of stack](api.md#functions), so a stack that is only large
+  enough for the handshake can overflow.
+- The first call comes before the handshake ends
+  ([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
+  The server closes the connection when the utterance arrives at that time.
+- The server drops an utterance that arrives after the handshake
+  ([issue 18](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/18)).
+
+## Microphone example
+
+The example reads an INMP441 microphone at 16 kHz, 16-bit mono:
+
+| Microphone pin | GPIO |
+| :--- | :--- |
+| Clock | 26 |
+| Word select | 25 |
+| Data | 22 |
+
+Change the pins at the top of `main.c`. The example sends each block of 1024 bytes as
+`HM_BIN_STT_HANDLE`, which the server reads as a complete recording. Use `HM_BIN_RAW_AUDIO` for a
+stream ([issue 23](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/23)).
+
+The state callback starts the capture task, and the callback runs two times for one connection. So
+each connection adds two tasks, and they can send before the handshake ends
+([issue 19](https://github.com/JarbasHiveMind/hivemind-esp32-client/issues/19)).
+
+The example plays no sound. Like the text example, it logs the text of each spoken reply
+(`ovos.utterance.speak` or the legacy `speak`).
 
 ---
-[← Configuration](configuration.md) · [Home](../README.md) · [Integration Testing →](integration-testing.md)
+[← API](api.md) · [Home](index.md) · [Voice PE →](voice-pe.md)
